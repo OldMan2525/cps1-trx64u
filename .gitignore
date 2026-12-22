@@ -1,0 +1,19 @@
+# ROMs, firmware and media: never committed
+*.rom
+*.ROM
+*.zip
+*.mra
+*.bin
+*.cor
+*.cfw
+*.bit
+# game frames, sim output and builds
+*.ppm
+*.pbm
+*.png
+s*_out*/
+*.log
+obj_dir/
+build_*/
+*.dcp
+

@@ -1,0 +1,34 @@
+# Registry entry: when a full release is published here, the registry's own workflow (trx64-mc/registry publish-entry.yml)
+# reads it (SHA256SUMS + cps1.cor), writes cores/cps1.toml from the .cor's manifest, signs it and opens the pull request.
+# The build is untouched: releases are still made by hand on the VM. Run by hand: Actions > Registry entry > Run workflow.
+name: Registry entry
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Release tag to publish (e.g. v0.3.6)"
+        required: true
+        type: string
+      dry_run:
+        description: "Only write the entry as an artifact; open no pull request"
+        type: boolean
+        default: true
+permissions: {}
+jobs:
+  registry:
+    name: Registry entry (publish-entry.yml of trx64-mc/registry)
+    # only the public repo holds the secrets; a pre-release never goes to the registry
+    if: ${{ github.repository == 'OldMan2525/cps1-trx64u' && (github.event_name == 'workflow_dispatch' || !github.event.release.prerelease) }}
+    permissions:
+      contents: read
+    # pinned to a commit of the registry (its main of 2026-12-19, with publish-entry 62ed63f: no fork sync needed); move it on purpose, not by itself
+    uses: trx64-mc/registry/.github/workflows/publish-entry.yml@d54a5b229748b435661d9a6640b3b31933865c18
+    with:
+      release: ${{ github.event_name == 'workflow_dispatch' && inputs.release || github.event.release.tag_name }}
+      maintainer: OldMan2525
+      dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+    secrets:
+      REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+      REGISTRY_SSH_KEY: ${{ secrets.REGISTRY_SSH_KEY }}

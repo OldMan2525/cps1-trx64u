@@ -1,0 +1,39 @@
+// Preprocessor defines of the TRX64U build of jtcps1. One per line, NAME or NAME=VALUE. Read by
+// synth/ooc.tcl (verilog_define), scripts/lint.sh (verilator -D). Derived from cores/cps1/cfg/macros.def
+// (+ common.def) for the [mist] section, as decided in PLAN.md; deviations are commented.
+CPS1
+CORENAME=JTCPS1
+JTFRAME_RATE=59.64
+JTFRAME_DIAL
+JTFRAME_DIAL_EMUSENS=128
+JTFRAME_OSD_VOL
+// clocks. Upstream also sets JTFRAME_SDRAM96 (clk = 96 MHz SDRAM clock, video+RAM glue on clk, CPU/sound on
+// clk48). TRX: ONE machine clock, 48 MHz, so JTFRAME_SDRAM96 is NOT defined; clk = clk48 = clk96 = 48 MHz
+// (see docs/S0-analysis.md section c/e for the throughput risk and the fallback)
+JTFRAME_CLK48
+// JTFRAME_MCLK = frequency of `clk` in Hz (jtframe sets it from the target: 96e6 with SDRAM96, else 48e6)
+JTFRAME_MCLK=48000000
+JTFRAME_VERTICAL
+JTFRAME_COLORW=8
+JTFRAME_WIDTH=384
+JTFRAME_HEIGHT=224
+JTFRAME_PXLCLK=8
+JTFRAME_HEADER=64
+JTFRAME_BA0_AUTOPRECH=1
+JTFRAME_BA0_LEN=64
+JTFRAME_BA2_LEN=64
+JTFRAME_BA3_LEN=64
+JTFRAME_BUTTONS=6
+JTFRAME_NOMULTIWAY
+JTFRAME_STEREO
+JTFRAME_IOCTL_RD=128
+JTFRAME_DIPBASE=16
+// [mist|sidi]-like memory: all RAM in DDR2, no ROM cache lane inside the game
+JTFRAME_MEMGEN
+CPS_OBJ_LATCH=0
+// no MISTER (turbo.vh then reads status[5]); no CPS_VRAM; no ROMCACHE; no CPS2/CPS15
+// simulation-only code (initial values) is useful for the lint run only: not defined for synthesis
+// S17 (docs/S17-video-pad.md): switches of patches/cps1-trx.patch; without them the files behave as upstream
+JTCPS1_PAL_6CLK
+JTCPS1_DMA_PRELOAD
+JTCPS1_DMA_EARLY

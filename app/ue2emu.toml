@@ -1,0 +1,13 @@
+# The CPS-1 core as the core application sees it (T226 pictures; the layout of cores/neogeo/app/ue2emu.toml). Registers from cores/cps1/app/lib/cps1_regs.h (named in cores/cps1/app/gateware.toml).
+name = "cps1"
+id = "CPS1"                  # cps1.cc: the gateware's ID word
+board = "multicore"          # the ICAP loader answers 0x7A: the multicore profile, "Return to host menu"
+
+[regs]
+0x0A0 = 0x01                 # CPS_CTRL: b0 HOLD, the machine in reset after power-up
+
+[handover]
+core = "Capcom CPS-1"        # the manifest's name
+id = "cps1"                  # core.toml id
+path = "/Usb0/cores/cps1.cor"
+video = "1080p"

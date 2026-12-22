@@ -1,0 +1,329 @@
+--- a/jtcps1_dma.v
++++ b/jtcps1_dma.v
+@@ -60,7 +60,9 @@
+     output             watch_scr3,
+     output             watch_pal,
+     output             watch_row,
+-    output             watch_obj
++    output             watch_obj,
++    // TRX: read-only copy of the tile buffer's write port and bank select (the scroll prefetcher's shadow buffer)
++    output     [28:0]  scr_tap
+ );
+ 
+ localparam TASKW=1+1+3+6;
+@@ -132,6 +134,8 @@
+ 
+ assign vram_clr = 0;
+ 
++assign scr_tap = { active, scr_wr, wr_bank, scr_wr_cnt, tile_din };    // TRX
++
+ jtframe_dual_ram #(.DW(16), .AW(9)) u_tile_cache(
+     .clk0   ( clk           ),
+     .clk1   ( clk           ),
+@@ -199,12 +203,69 @@
+ assign next_step_task = step_task<<1;
+ assign next_task      = step_task & tasks;
+ 
++// TRX (JTCPS1_DMA_PRELOAD): upstream loads all three tile rows of the first visible line on ONE line (vrender1 == 15). With VRAM behind DDR2 they do not fit: the next HB drops the rest
++// and the top of the picture shows stale tiles. Here the same rows (vrtile: as for vrender1 == 15) are loaded on the unused blank lines 10..15, one layer a line, twice: the first pass
++// fills the VRAM cache, so the second is complete even if the first was cut. tile_addr rows only: row scroll keeps vrenderf.
++`ifdef JTCPS1_DMA_PRELOAD
++reg  [15:0] vrtile;
++wire        tile_pre1 = vrender1 == 9'd12 || vrender1 == 9'd15;
++wire        tile_pre2 = vrender1 == 9'd11 || vrender1 == 9'd14;
++wire        tile_pre3 = vrender1 == 9'd10 || vrender1 == 9'd13;
++wire [ 8:0] vr_tile   = (vrender1 >= 9'd10 && vrender1 <= 9'd15) ? 9'd15 : vrender1;
++always @(posedge clk) begin
++    if( rst )
++        vrtile <= 16'd0;
++    else if( pxl2_cen && HB_edge )
++        vrtile <= {7'd0, (vr_tile ^ { 1'b0, {8{flip}}}) + (flip ? -9'd8 : 9'd1) };
++end
++`else
++wire [15:0] vrtile    = vrenderf;
++wire        tile_pre1 = tile_first, tile_pre2 = tile_first, tile_pre3 = tile_first;
++`endif
++
+ always @(posedge clk) begin
+-    vscr1 <= vpos1 + vrenderf;
+-    vscr2 <= vpos2 + vrenderf;
+-    vscr3 <= vpos3 + vrenderf;
++    vscr1 <= vpos1 + vrtile;
++    vscr2 <= vpos2 + vrtile;
++    vscr3 <= vpos3 + vrtile;
+ end
+ 
++// TRX (JTCPS1_DMA_EARLY): upstream loads a layer's tile row on the line before the row starts and swaps the tile buffer bank at the next HB even if the load
++// was cut (one line is ~280 VRAM words; scroll 1 + 2 + 3 rows together are 228 plus objects / row scroll / palette). With VRAM behind DDR2 a cut load
++// leaves the rest of that row with the codes of two rows before: rectangles of wrong or missing tiles, one row high. Here each layer starts its row
++// E1 / E2 / E3 lines earlier (different lines for aligned layers), into the free bank, and a load that is not finished is retried on the following lines
++// until the row starts. The bank still swaps on upstream's line. Rows whose early line would be before line 16 load as upstream (or by the preload).
++`ifdef JTCPS1_DMA_EARLY
++localparam [8:0] E1 = 9'd2, E2 = 9'd5, E3 = 9'd11;
++reg  [ 8:0] vre1, vre2, vre3;
++reg  [15:0] vse1, vse2, vse3;
++reg  [10:0] vt1, vt2, vt3;
++reg  [ 2:0] done_e, due_e, due_u;
++wire [ 8:0] vr_next = (vrender1 ^ { 1'b0, {8{flip}}}) + (flip ? -9'd8 : 9'd1);
++wire        dec_ok  = vrender1 > 9'd15;
++wire        e1_ok   = dec_ok && vrender1 + E1 > 9'd15 && vrender1 + E1 < 9'd239;
++wire        e2_ok   = dec_ok && vrender1 + E2 > 9'd15 && vrender1 + E2 < 9'd239;
++wire        e3_ok   = dec_ok && vrender1 + E3 > 9'd15 && vrender1 + E3 < 9'd239;
++always @(posedge clk) begin
++    if( pxl2_cen && HB_edge ) begin
++        vre1 <= flip ? vr_next - E1 : vr_next + E1;
++        vre2 <= flip ? vr_next - E2 : vr_next + E2;
++        vre3 <= flip ? vr_next - E3 : vr_next + E3;
++    end
++    vse1 <= vpos1 + {7'd0, vre1};
++    vse2 <= vpos2 + {7'd0, vre2};
++    vse3 <= vpos3 + {7'd0, vre3};
++end
++wire u1 = scrdma_en[1] && vscr1[2:0]==3'd0 && tile_ok;
++wire u2 = scrdma_en[2] && vscr2[3:0]=={ flip, 3'd0 } && tile_ok;
++wire u3 = scrdma_en[3] && vscr3[SCR3_ROW_MSB:0]=={ {SCR3_ROW_MSB-2{flip}}, 3'd0 } && tile_ok;
++wire e1 = scrdma_en[1] && vse1[2:0]==3'd0 && e1_ok;
++wire e2 = scrdma_en[2] && vse2[3:0]=={ flip, 3'd0 } && e2_ok;
++wire e3 = scrdma_en[3] && vse3[SCR3_ROW_MSB:0]=={ {SCR3_ROW_MSB-2{flip}}, 3'd0 } && e3_ok;
++wire trx_cut = pxl2_cen && HB_edge && |(due_u & tasks[SCR3:SCR1]);     // a row whose load is not finished when it starts (sim counter; preload passes not counted)
++`else
++wire trx_cut = pxl2_cen && line_req && step[0] && |tasks[SCR3:SCR1];   // the same for upstream's scheme
++`endif
++
+ `ifdef SIMULATION
+ wire on_scr1 = cur_task[SCR1];
+ wire on_scr2 = cur_task[SCR2];
+@@ -228,6 +289,11 @@
+         hdr_cnt     <= 4'd0;
+         active      <= 3'b0;
+         swap        <= 3'b0;
++`ifdef JTCPS1_DMA_EARLY
++        done_e      <= 3'b0;
++        due_e       <= 3'b0;
++        due_u       <= 3'b0;
++`endif
+         pal_cnt     <= 9'd0;
+         pal_wr_cnt  <= 9'd0;
+         vram_addr   <= 0;
+@@ -260,6 +326,14 @@
+ 
+         if( HB_edge ) begin
+             line_req <= 1;
++`ifdef JTCPS1_DMA_EARLY
++            if( due_e[0] ) begin tasks[SCR1] <= 0; cur_task[SCR1] <= 0; end
++            if( due_e[1] ) begin tasks[SCR2] <= 0; cur_task[SCR2] <= 0; end
++            if( due_e[2] ) begin tasks[SCR3] <= 0; cur_task[SCR3] <= 0; end
++            done_e <= done_e & ~due_e;
++            due_e  <= 3'd0;
++            due_u  <= 3'd0;
++`endif
+             active   <= active ^ swap;
+             swap     <= 3'd0;
+             vrenderf <= {7'd0, (vrender1 ^ { 1'b0, {8{flip}}}) + (flip ? -9'd8 : 9'd1) };
+@@ -279,9 +353,25 @@
+                 pal_cnt          <= 9'd0;
+             end
+             tasks[ROW ] <= row_en & row_ok;
+-            tasks[SCR1] <= scrdma_en[1] && ((vscr1[2:0]==3'd0 && tile_ok) || tile_first);
+-            tasks[SCR2] <= scrdma_en[2] && ((vscr2[3:0]=={ flip, 3'd0 } && tile_ok) || tile_first);
+-            tasks[SCR3] <= scrdma_en[3] && ((vscr3[SCR3_ROW_MSB:0]=={ {SCR3_ROW_MSB-2{flip}}, 3'd0 } && tile_ok) || tile_first);
++`ifdef JTCPS1_DMA_EARLY
++            // a row: early start (e), retry while pending, or upstream's line if it was never started (u && !done); the bank swaps on u / preload
++            tasks[SCR1] <= (scrdma_en[1] && tile_pre1) || e1 || tasks[SCR1] || (u1 && !done_e[0]);
++            tasks[SCR2] <= (scrdma_en[2] && tile_pre2) || e2 || tasks[SCR2] || (u2 && !done_e[1]);
++            tasks[SCR3] <= (scrdma_en[3] && tile_pre3) || e3 || tasks[SCR3] || (u3 && !done_e[2]);
++            if( e1 ) vt1 <= vse1[10:0]; else if( (scrdma_en[1] && tile_pre1) || (u1 && !done_e[0] && !tasks[SCR1]) ) vt1 <= vscr1[10:0];
++            if( e2 ) vt2 <= vse2[10:0]; else if( (scrdma_en[2] && tile_pre2) || (u2 && !done_e[1] && !tasks[SCR2]) ) vt2 <= vscr2[10:0];
++            if( e3 ) vt3 <= vse3[10:0]; else if( (scrdma_en[3] && tile_pre3) || (u3 && !done_e[2] && !tasks[SCR3]) ) vt3 <= vscr3[10:0];
++            if( e1 ) done_e[0] <= 0;
++            if( e2 ) done_e[1] <= 0;
++            if( e3 ) done_e[2] <= 0;
++            due_e <= { u3 | (scrdma_en[3] && tile_pre3), u2 | (scrdma_en[2] && tile_pre2), u1 | (scrdma_en[1] && tile_pre1) };
++            due_u <= { u3, u2, u1 };
++            swap  <= { u3 | (scrdma_en[3] && tile_pre3), u2 | (scrdma_en[2] && tile_pre2), u1 | (scrdma_en[1] && tile_pre1) };
++`else
++            tasks[SCR1] <= scrdma_en[1] && ((vscr1[2:0]==3'd0 && tile_ok) || tile_pre1);    // TRX: tile_pre1
++            tasks[SCR2] <= scrdma_en[2] && ((vscr2[3:0]=={ flip, 3'd0 } && tile_ok) || tile_pre2);    // TRX: tile_pre2
++            tasks[SCR3] <= scrdma_en[3] && ((vscr3[SCR3_ROW_MSB:0]=={ {SCR3_ROW_MSB-2{flip}}, 3'd0 } && tile_ok) || tile_pre3);    // TRX: tile_pre3
++`endif
+             scr_cnt     <= 8'd0;
+             check_adv   <= 1;
+             row_scr     <= row_en ? row_scr_next : {12'b0, hpos2[3:0] };
+@@ -309,27 +399,45 @@
+                     step      <= 4'b1;
+                 adv <= ~|next_task;
+                 if( next_task[SCR1] ) begin
++`ifdef JTCPS1_DMA_EARLY
++                    vn        <= vt1 + { 8'd0, {3{flip}} };
++`else
+                     vn        <= vscr1[10:0] + { 8'd0, {3{flip}} };
++`endif
+                     hn        <= 11'h38 + { hpos1[10:3], 3'b0 };
+                     scr_cnt   <= 8'd0;
+                     scr_over  <= LAST_SCR1;
++`ifndef JTCPS1_DMA_EARLY
+                     swap[0]   <= 1'b1;
++`endif
+                     vram_scr_base <= vram1_base[9:1];
+                 end
+                 if( next_task[SCR2] ) begin
++`ifdef JTCPS1_DMA_EARLY
++                    vn        <= vt2 + { 8'd0, {3{flip}} };
++`else
+                     vn        <= vscr2[10:0] + { 8'd0, {3{flip}} };
++`endif
+                     hn        <= 11'h30 + { hpos2[10:4], 4'b0 };
+                     scr_cnt   <= 8'd128;
+                     scr_over  <= LAST_SCR2;
++`ifndef JTCPS1_DMA_EARLY
+                     swap[1]   <= 1'b1;
++`endif
+                     vram_scr_base <= vram2_base[9:1];
+                 end
+                 if( next_task[SCR3]) begin
++`ifdef JTCPS1_DMA_EARLY
++                    vn        <= vt3 + { 8'd0, {3{flip}} };
++`else
+                     vn        <= vscr3[10:0] + { 8'd0, {3{flip}} };
++`endif
+                     hn        <= 11'h20 + { hpos3[10:5], 5'b0 };
+                     scr_cnt   <= LAST_SCR2+8'd1;
+                     scr_over  <= LAST_SCR3;
++`ifndef JTCPS1_DMA_EARLY
+                     swap[2]   <= 1'b1;
++`endif
+                     vram_scr_base <= vram3_base[9:1];
+                 end
+             end
+@@ -372,6 +480,9 @@
+                                 if( cur_task[SCR1] ) tasks[SCR1] <= 0;
+                                 if( cur_task[SCR2] ) tasks[SCR2] <= 0;
+                                 if( cur_task[SCR3] ) tasks[SCR3] <= 0;
++`ifdef JTCPS1_DMA_EARLY
++                                done_e <= done_e | { cur_task[SCR3], cur_task[SCR2], cur_task[SCR1] };
++`endif
+                             end
+                             else begin
+                                 scr_cnt <= scr_cnt+8'd1;
+--- a/jtcps1_video.v
++++ b/jtcps1_video.v
+@@ -107,6 +107,8 @@
+     output             scs,
+     input              sdo
+     `endif
++    // TRX: what the scroll engine reads for a line, for the prefetcher outside the game (read-only; see cps_scr_shadow.v)
++    ,output     [175:0] scr_tap
+ );
+ 
+ parameter REGSIZE=24;
+@@ -221,7 +223,11 @@
+ assign watch=0;
+ `endif
+ 
++wire [28:0] dma_tap;    // TRX
++assign scr_tap = { dma_tap, vrender, VB, preVB, HS, flip, hpos1, row_scr, hpos3, vpos1, vpos2, vpos3, game, bank_offset, bank_mask };
++
+ jtcps1_dma u_dma(
++    .scr_tap        ( dma_tap           ),    // TRX
+     .rst            ( rst               ),
+     .clk            ( clk               ),
+     .pxl2_cen       ( pxl2_cen          ),
+--- a/jtcps1_game.v
++++ b/jtcps1_game.v
+@@ -5,6 +5,8 @@
+ 
+ module jtcps1_game(
+     `include "jtframe_game_ports.inc" // see $JTFRAME/hdl/inc/jtframe_game_ports.inc
++    ,output [175:0] scr_tap        // TRX: see jtcps1_video
++    ,output [ 29:0] cpu_tap        // TRX: see jtcps1_main
+ );
+ 
+ wire        main_ram_cs, main_vram_cs, vram_dma_cs;
+@@ -57,6 +59,7 @@
+ assign busack = busack_cpu | turbo;
+ /* verilator tracing_on */
+ jtcps1_main u_main(
++    .cpu_tap    ( cpu_tap           ),    // TRX
+     .rst        ( rst               ),
+     .clk        ( clk48             ),
+     .cen10      ( cpu_cen           ),
+@@ -126,6 +129,7 @@
+ assign dip_flip = video_flip;
+ /* verilator tracing_off */
+ jtcps1_video #(REGSIZE) u_video(
++    .scr_tap        ( scr_tap       ),    // TRX
+     .rst            ( rst_video     ),
+     .clk            ( clk           ),
+     .clk_cpu        ( clk48         ),
+--- a/jtcps1_main.v
++++ b/jtcps1_main.v
+@@ -81,6 +81,8 @@
+     input              main2qs_busakn,
+     input              main2qs_waitn
+     `endif
++    // TRX: the 68000's bus for the debug probes (read-only): {BGACKn, DTACKn, ASn, RnW, FC[2:0], A[23:1]}
++    ,output     [29:0] cpu_tap
+ );
+ 
+ `ifndef NOMAIN
+@@ -524,6 +526,7 @@
+ end
+ 
+ assign busack = ~BGACKn;
++assign cpu_tap = { BGACKn, DTACKn, ASn, RnW, FC, A };    // TRX
+ 
+ jtframe_68kdma #(.BW(1)) u_arbitration(
+     .clk        (  clk          ),
+@@ -623,6 +626,7 @@
+ assign cen10   = 1'b0;
+ assign cen10b  = 1'b0;
+ assign cpu_cen = 1'b0;
++assign cpu_tap = 30'd0;    // TRX
+ assign UDSWn   = 1'b1;
+ assign LDSWn   = 1'b1;
+ assign busack  = 1'b1;
+--- a/jtcps1_pal.v
++++ b/jtcps1_pal.v
+@@ -67,6 +67,22 @@
+         end else if( lut_k != 3'd7 )
+             lut_k <= lut_k+3'd1;
+         case( lut_k )
++`ifdef JTCPS1_PAL_6CLK
++            // TRX: clk = 48 MHz is 6 clocks a pixel, lut_k never gets to 6 and blue stayed 0. One clock earlier (pal_raw is valid from lut_k 1), blue straight from the LUT at pxl_cen
++            3'd1: begin
++                lut_addr <= raw_r;
++            end
++            3'd2: begin
++                lut_addr <= raw_g ;
++            end
++            3'd3: begin
++                lut_r    <= lut_dout;
++                lut_addr <= raw_b;
++            end
++            3'd4: begin
++                lut_g    <= lut_dout;
++            end
++`else
+             3'd2: begin
+                 lut_addr <= raw_r;
+             end
+@@ -83,6 +99,7 @@
+             3'd6: begin
+                 lut_b    <= lut_dout;
+             end
++`endif
+             default:;
+         endcase
+     end
+@@ -103,7 +120,11 @@
+         end else begin
+             red   <= lut_r;
+             green <= lut_g;
++`ifdef JTCPS1_PAL_6CLK
++            blue  <= lut_dout;      // TRX: see above
++`else
+             blue  <= lut_b;
++`endif
+         end
+     end
+ end

@@ -1,0 +1,21 @@
+Capcom CPS-1 core for TRX64U-MultiCore: licences of the parts.
+
+No game data is in this repository or in a release: no program, graphics or sound ROM, no MRA-assembled .rom, no MRA.
+The user supplies the games. (app/lib/cps1dip.h holds the MRAs' default DIP switch numbers and game names only.)
+
+This repository does NOT contain the upstream machine sources. The build scripts fetch jotego/jtcores (and jteeprom) at the
+pinned commits; patches/cps1-trx.patch changes five jtcps1 files (each change behind a define, upstream behaviour without it)
+and is offered under the terms of the files it changes. synth/jtcps1_header.v and synth/mem_ports.inc are hand-written stand-ins
+for files that jotego's jtframe tool generates.
+
+Licences as the files state them
+
+  Part (in the built core)                               Licence
+  jtcps1 (cores/cps1/hdl), jtframe modules               GPL-3.0-or-later (Jose Tejada)
+  jt51, jt6295, jteeprom                                 GPL-3.0-or-later (Jose Tejada)
+  fx68k                                                  GPL-3.0 (Jorge Cwik; LICENSE of the module)
+  T80 (jtframe hdl/cpu/t80)                              BSD-style notice (Daniel Wallner, MikeJ, Sorgelig)
+  TRX64U-MultiCore host and copied patterns              GPL-3.0-or-later (Alex Damhuis)
+  this repository's files                                as their SPDX line says; without one: GPL-3.0-or-later (LICENSE)
+
+Rights holders who see a problem with any part listed here: please open an issue, and we remove the part concerned.
