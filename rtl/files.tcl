@@ -11,7 +11,7 @@ set cps_v [list \
   $cr/cps1/hdl/jtcps1_sound.v \
   $cr/cps1/hdl/jtcps1_obj.v \
   $cps/fix/scr_tap/jtcps1_video.v \
-  $cr/cps1/hdl/jtcps1_scroll.v \
+  $cps/fix/scr_tap/jtcps1_scroll.v \
   $cr/cps1/hdl/jtcps1_timing.v \
   $cr/cps1/hdl/jtcps1_tilemap.v \
   $cr/cps1/hdl/jtcps1_colmix.v \
@@ -138,4 +138,5 @@ set cps_defs [list \
   JTCPS1_PAL_6CLK \
   JTCPS1_DMA_PRELOAD \
   JTCPS1_DMA_EARLY \
+  JTCPS1_SCR_LATE \
 ]

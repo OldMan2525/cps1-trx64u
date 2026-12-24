@@ -12,4 +12,4 @@
 
 ## This repository
 - Glue (DDR2 bridge and caches, tile-map shadow, frame writer, video raster, audio, controls, registers, `.rom` header replay),
-  the patch to jtcps1, the core app, build scripts and benches: **OldMan2525**, with Claude (Anthropic) as coding assistant.
+  the patch to jtcps1, the core app, build scripts and benches: **OldMan2525**.

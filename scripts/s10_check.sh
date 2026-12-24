@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # S10: checks of the CPS-1 app without a RISC-V compiler (this workspace, or the VM): compiles desc.toml against sdk.toml / gateware.toml with the TRX tree's own tools, makes the driver table
 # the way the real link does, compiles app/lib/*.cc with the host compiler against the base's headers (-fsyntax-only) and runs the native loader bench (app/tests/test_cps1load.cc).
-#   TRX=<MultiCore tree> bash scripts/s10_check.sh [syntax|bench|all]      (TRX defaults to ~/TRX64U-MultiCore)
+#   TRX=<MultiCore tree> bash scripts/s10_check.sh [syntax|bench|all]      (TRX defaults to ~/trx-cps1)
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TRX="${TRX:-$HOME/TRX64U-MultiCore}"
+TRX="${TRX:-$HOME/trx-cps1}"
 APP="${APP:-$HERE/app}"
 OUT="${OUT:-$(mktemp -d "${TMPDIR:-/tmp}/s10chk.XXXXXX")}"
 STAGE="${1:-all}"

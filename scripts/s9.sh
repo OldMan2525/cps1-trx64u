@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# S9: install the CPS-1 core into the TRX tree (MultiCore v0.3.6): branch, vendored machine, our glue, layer 2, the flat host copy, descriptor, timing; checks; commit. Runs on the VM (host `multicore`, user `rix`);
+# S9: install the CPS-1 core into the TRX tree (MultiCore v0.3.7): branch, vendored machine, our glue, layer 2, the flat host copy, descriptor, timing; checks; commit. Runs on the VM (host `multicore`, user `rix`);
 # this repo is cloned there as ~/cps1-plan. Modelled on the atarist work repo's s18.sh / s10.sh. Nothing here needs Vivado.
-#   bash ~/cps1-plan/scripts/s9.sh branch    in $TRX: branch cps1-core from the tag v0.3.6 (fetched when missing); refuses a dirty tree
+#   bash ~/cps1-plan/scripts/s9.sh branch    in $TRX: branch cps1-0.3.7 from the tag v0.3.7 (fetched when missing); refuses a dirty tree
 #   bash ~/cps1-plan/scripts/s9.sh vendor    scripts/s1.sh all: the jtcps1 sources + NOTICE + SHA256SUMS + rtl/files.tcl + the glue into cores/cps1/{rtl,trx}
 #   bash ~/cps1-plan/scripts/s9.sh install   rtl/cps_*.v -> cores/cps1/trx, cps_timing.tcl + cps_mem_timing.tcl -> cores/cps1, tools/gen_layer2.py -> cores/cps1/layer2_cps1.v,
 #                                            tools/gen_mono.py -> cores/cps1/mono (host copy of the SNES's, build_mono.tcl, build.sh, core.toml)
 #   bash ~/cps1-plan/scripts/s9.sh check     ports of layer2_cps1 (identical to layer2_neogeo, every output driven once, host top.v connects all), check_layer2_pins.py, core_toml.py --check,
 #                                            file lists exist, boot ROM blob, pins, no game data, Verilator lint of layer2_cps1 with the whole machine from the vendored tree
-#   bash ~/cps1-plan/scripts/s9.sh commit    git add cores/cps1 + one commit on cps1-core (build_core.sh builds only committed state)
+#   bash ~/cps1-plan/scripts/s9.sh commit    git add cores/cps1 + one commit on cps1-0.3.7 (build_core.sh builds only committed state)
 #   bash ~/cps1-plan/scripts/s9.sh all       branch vendor install check commit, then prints the build commands
-# Environment: TRX (default ~/TRX64U-MultiCore), JT (default ~/jtcores, jotego/jtcores b25314a), TAG (v0.3.6), BR (cps1-core), ORDER (core order, default 92), UP (where the tag is fetched from if it is missing),
+# Environment: TRX (default ~/trx-cps1), JT (default ~/jtcores, jotego/jtcores b25314a), TAG (v0.3.7), BR (cps1-0.3.7), ORDER (core order, default 92), UP (where the tag is fetched from if it is missing),
 # KEEP=1 (check: keep the lint directory). Idempotent: every stage can be run again; `install` rewrites what it owns (trx/cps_*.v, layer2_cps1.v, the two timing files, mono/), never rtl/ (S1) or app/ (S10).
 set -euo pipefail
 PLAN=${PLAN:-$(cd "$(dirname "$0")/.." && pwd)}
-TRX=${TRX:-$HOME/TRX64U-MultiCore}
+TRX=${TRX:-$HOME/trx-cps1}
 JT=${JT:-$HOME/jtcores}
-TAG=${TAG:-v0.3.6}
-BR=${BR:-cps1-core}
+TAG=${TAG:-v0.3.7}
+BR=${BR:-cps1-0.3.7}
 ORDER=${ORDER:-92}
 UP=${UP:-git@github.com:Jondalar/TRX64U-MultiCore.git}
 D=$TRX/cores/cps1
@@ -29,6 +29,10 @@ need_branch() { need_tree; [ "$(git -C "$TRX" branch --show-current)" = "$BR" ] 
 need_py() { command -v python3 >/dev/null || fatal "no python3"; }
 
 stage_branch() {
+  if [ ! -d "$TRX/.git" ] && [ -d "$HOME/TRX64U-MultiCore/.git" ]; then      # every core has its own checkout: several sessions switch the shared tree's branch
+    say "branch: cloning ~/TRX64U-MultiCore into $TRX"
+    git clone -q "$HOME/TRX64U-MultiCore" "$TRX" || fatal "clone into $TRX"
+  fi
   need_tree; need_py
   cd "$TRX"
   local cur dirty; cur=$(git branch --show-current)
@@ -82,7 +86,7 @@ lint_full() {
     case "$tag" in
       ''|\#*) ;;
       v|sv) p=${path#cores/}; p=${p#modules/}
-        case "${p##*/}" in jtcps1_dma.v|jtcps1_video.v|jtcps1_game.v|jtcps1_main.v|jtcps1_pal.v) args+=("$D/fix/scr_tap/${p##*/}");; *) args+=("$R/$p");; esac;;
+        case "${p##*/}" in jtcps1_dma.v|jtcps1_video.v|jtcps1_game.v|jtcps1_main.v|jtcps1_pal.v|jtcps1_scroll.v) args+=("$D/fix/scr_tap/${p##*/}");; *) args+=("$R/$p");; esac;;
       lint) [ -f "$JT/$path" ] || fatal "lint copy $JT/$path missing"; args+=("$JT/$path");;
       local) args+=("$R/gen/$path");;
     esac
@@ -91,7 +95,9 @@ lint_full() {
   local defs=() line
   while read -r line; do line=${line%%//*}; line=${line//[[:space:]]/}; if [ -n "$line" ]; then defs+=(-D"$line"); fi; done < "$R/gen/defines"
   cp "$R"/fx68k/hdl/*.mem "$R/cps1/hdl/pal_lut.hex" "$w/"
-  ( cd "$w" && verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-EOFNEWLINE -Wno-PROCASSINIT --timescale 1ns/1ps --top-module layer2_cps1 -DJTFRAME_VZ80 "${defs[@]}" "${incs[@]}" \
+  # PROCASSINIT exists only in newer Verilators (an older one stops at the unknown name)
+  local pai=(); echo 'module t; endmodule' > "$w/t.v"; verilator --lint-only -Wno-PROCASSINIT "$w/t.v" >/dev/null 2>&1 && pai=(-Wno-PROCASSINIT)
+  ( cd "$w" && verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-EOFNEWLINE ${pai[@]+"${pai[@]}"} --timescale 1ns/1ps --top-module layer2_cps1 -DJTFRAME_VZ80 "${defs[@]}" "${incs[@]}" \
       "${args[@]}" "$D"/trx/*.v "$D/layer2_cps1.v" "$PLAN/sim/glue/unisim_lint.v" > lint.log 2>&1 ) || true
   local errs warn_our bad
   # a finding = an error, or a warning in OUR files (trx/, layer2_cps1.v) of any class except the unused template inputs / empty pins / unused parameters
@@ -178,7 +184,7 @@ stage_commit() {
   git add cores/cps1 ':!cores/cps1/app'          # the app is S10's own commit (scripts/s10.sh commit)
   if git diff --cached --quiet; then say "commit: nothing to commit"; else
     git commit -q -F - <<'MSG'
-S9: Capcom CPS-1 core (jtcps1) on MultiCore v0.3.6: layer 2, glue, flat host copy, descriptor
+S9: Capcom CPS-1 core (jtcps1) on MultiCore v0.3.7: layer 2, glue, flat host copy, descriptor
 
 cores/cps1: rtl/ (vendored jtcps1 + jtframe/fx68k/jt51/jt6295/jteeprom/T80 unchanged, NOTICE, SHA256SUMS, files.tcl), trx/ (cps_core, cps_mem + caches, frame writer, audio, pads, registers, header replay, clocks),
 layer2_cps1.v (generated from layer2_neogeo.v), cps_timing.tcl + cps_mem_timing.tcl, mono/ (host copy of the Neo Geo's with the core boot ROM, build_mono.tcl, build.sh, core.toml: id cps1, experimental).
@@ -195,8 +201,7 @@ stage_help() {
 s9: the build (ONE Vivado at a time; the build_core.sh builds only the committed state of $TRX, and refuses untracked files):
   docker ps --format '{{.Image}} {{.Status}}' | grep vivado || echo 'no Vivado running'
   cd $TRX && [ "\$(git branch --show-current)" = $BR ] && [ -d cores/cps1 ] && [ -z "\$(git status --short)" ] && echo GUARD OK || { echo GUARD FAILED; false; }
-  tmux new -s build        # optional: the trx-vm-build-workflow skill says no tmux (user decision 2026-12-08); a dropped ssh session just means rerunning
-  time build_core.sh cps1  # flat build ~30-60 min; the bitstream: /srv/trx64-build/cache/multicore/runs/local/large-cps1/cps1_mono.bit
+  time TRX_REPO=$TRX build_core.sh cps1  # flat build ~30-60 min; the bitstream: /srv/trx64-build/cache/multicore/runs/local/large-cps1/cps1_mono.bit
   (the core's own app is S10: until cores/cps1/app exists the .cfw / .cor of this build carries the shared app and cannot start the core: this build is the gateware check)
 EOF
 }

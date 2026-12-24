@@ -4,14 +4,13 @@
 #   bash scripts/s4.sh lint               verilator --lint-only -Wall on each glue file as its own top
 #   bash scripts/s4.sh all                lint + bench
 # Needs iverilog (apt-get install -y iverilog; on the VM ~/tools/oss-cad-suite/bin/iverilog is preferred) and verilator for lint.
-# The upstream files the benches need (jtframe_gated_cen, jtcps1_romcfg, jtcps1_header, jtcps1_mmr's shift chain) come from JT (default ~/jtcores, else /home/claude/up/jtcores) or, once S1 has run,
-# from $TRX/cores/cps1/rtl (TRX default ~/TRX64U-MultiCore): the first that exists. Benches never read a ROM or any game file.
+# The upstream files the benches need (jtframe_gated_cen, jtcps1_romcfg, jtcps1_header, jtcps1_mmr's shift chain) come from JT (default ~/jtcores) or, once S1 has run,
+# from $TRX/cores/cps1/rtl (TRX default ~/trx-cps1): the first that exists. Benches never read a ROM or any game file.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 G=$HERE/sim/glue
 R=$HERE/rtl
 JT=${JT:-$HOME/jtcores}
-[ -d "$JT/modules/jtframe" ] || { [ -d /home/claude/up/jtcores/modules/jtframe ] && JT=/home/claude/up/jtcores; }
 [ -d "$JT/modules/jtframe" ] || { echo "FATAL: no jtcores checkout (JT=$JT): scripts/s0.sh fetch"; exit 1; }
 IV=iverilog; VVP=vvp
 [ -x "$HOME/tools/oss-cad-suite/bin/iverilog" ] && { IV=$HOME/tools/oss-cad-suite/bin/iverilog; VVP=$HOME/tools/oss-cad-suite/bin/vvp; }

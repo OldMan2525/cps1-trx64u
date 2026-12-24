@@ -5,7 +5,7 @@ YM2151, OKI MSM6295, three scroll layers, sprites, stars) for the [TRX64U-MultiC
 host on the Commodore 64 Ultimate. The machine is [jotego's jtcps1](https://github.com/jotego/jtcores) (`cores/cps1`).
 It is a large (flat) core: host and core are one bitstream. Credits: [CREDITS.md](CREDITS.md).
 
-**Status: experimental, core id `cps1`.** Tested: **Ghouls'n Ghosts** on a C64 Ultimate with TRX64U-MultiCore host **0.3.6**
+**Status: experimental, core id `cps1`.** Tested: **Ghouls'n Ghosts** on a C64 Ultimate with TRX64U-MultiCore host **0.3.7**
 (picture, sound and play; NTSC, including the A/V port on a Commodore 1702). Everything else is untested.
 Please report bugs in [Issues](../../issues).
 
@@ -15,8 +15,8 @@ only Ghouls'n Ghosts has been tried. CPS-1.5 / QSound games (Cadillacs and Dinos
 are a different machine and do not run here.
 
 ## Known issues in this release
-- **Scrolling hitch:** the game runs at the board's 59.64 Hz while the output is 60 Hz (or 50 Hz), so every few seconds a frame
-  is shown twice and smooth scrolling has a small regular hitch (at 50 Hz more often). A frame lock for 60 Hz is planned for the next release.
+- The game runs at the board's 59.64 Hz while the output is 60 Hz (or 50 Hz), so every few seconds a frame is shown twice (at 50 Hz
+  more often).
 - DIP switches are raw hex nibbles (with each game's defaults from the MRA when DIP source = Game defaults).
 - The Tasks list has three diagnostic entries (DDR2 echo test, VRAM marker test, Save debug dump) for bug reports.
 
@@ -62,6 +62,7 @@ A release `vX.Y.Z` is built and tested against TRX64U-MultiCore host `X.Y.Z` and
 
 | Release | Host |
 |---|---|
+| v0.3.7 | 0.3.7 (smoother scrolling, background lines fixed) |
 | v0.3.6 | 0.3.6 (first release: Ghouls'n Ghosts) |
 
 ## Licence

@@ -9,7 +9,7 @@
 #   bash ~/cps1-plan/scripts/s1.sh glue     copy rtl/cps_*.v of this repo into $TRX/cores/cps1/trx/ (the glue; S9 does the final copy, this is for benches/builds in between)
 #   bash ~/cps1-plan/scripts/s1.sh check    sha256sum -c of the vendored tree, bash -n of the scripts, files.tcl in step with the generator
 #   bash ~/cps1-plan/scripts/s1.sh all      vendor + notice + files + glue + check
-# Environment: JT (default ~/jtcores, jotego/jtcores b25314a + submodules), TRX (default ~/TRX64U-MultiCore), FORCE=1 (accept another jtcores commit: the NOTICE then says so).
+# Environment: JT (default ~/jtcores, jotego/jtcores b25314a + submodules), TRX (default ~/trx-cps1), FORCE=1 (accept another jtcores commit: the NOTICE then says so).
 # Idempotent: `vendor` removes the vendored directories it owns (never cores/cps1/trx, app, mono) and copies again.
 # Never copies a ROM, .rom, MRA or any game data; the .mem/.hex data files are the 68000 microcode tables and the colour LUT of the GPL sources (fx68k microrom.mem / nanorom.mem,
 # pal_lut.hex), which Alex vendors the same way in cores/neogeo/rtl/cpu/FX68K.
@@ -17,7 +17,7 @@ set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 JT=${JT:-$HOME/jtcores}
-TRX=${TRX:-$HOME/TRX64U-MultiCore}
+TRX=${TRX:-$HOME/trx-cps1}
 CORE=$TRX/cores/cps1
 DST=$CORE/rtl
 UP_SHA=b25314ad8e978e13e678ecca1e1ed0467249e105
@@ -49,7 +49,7 @@ modules/jteeprom/LICENSE
 # directories this script owns under rtl/ (everything below is regenerated)
 OWNED="cps1 jtframe fx68k jt51 jt6295 jteeprom gen"
 # upstream files built from a patched copy in cores/cps1/fix/scr_tap/ (patches/cps1-trx.patch: the scroll tap of the graphics prefetcher, the 68000 bus tap, the S17 palette and tile preload switches); rtl/ keeps the pristine ones
-FIXED="jtcps1_dma.v jtcps1_video.v jtcps1_game.v jtcps1_main.v jtcps1_pal.v"
+FIXED="jtcps1_dma.v jtcps1_video.v jtcps1_game.v jtcps1_main.v jtcps1_pal.v jtcps1_scroll.v"
 FIX=$CORE/fix/scr_tap
 
 # upstream path -> path below rtl/: cores/cps1/hdl/x -> cps1/hdl/x, modules/jt51/hdl/x -> jt51/hdl/x, LICENSE -> LICENSE

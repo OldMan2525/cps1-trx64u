@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Verilator lint/elaboration of the jtcps1 machine with exactly the OOC file list (synth/files.f),
 # synth/defines and synth/mem_ports.inc, top jtcps1_game. Needs ~/jtcores (scripts/s0.sh fetch) or JT=<dir>.
-#   JT=/home/claude/up/jtcores scripts/lint.sh
+#   JT=~/jtcores scripts/lint.sh
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 JT=${JT:-$HOME/jtcores}

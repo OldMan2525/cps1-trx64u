@@ -9,10 +9,10 @@
 #                                "S3 ooc <top>: LUT n LUTRAM n FF n RAMB36 n RAMB18 n", depth-2 hierarchy "S3h", RAM inference "S3 ram:"
 #   bash scripts/s3.sh all
 # Needs: verilator >= 5.0 (OSS CAD Suite under ~/tools/oss-cad-suite is used if present), yosys for `res`, and the TRX tree for the DDR2 model
-# cores/neogeo/sim/neo_ddr2.v (TRX=~/TRX64U-MultiCore). iverilog also compiles the bench (IVL=1 bash scripts/s3.sh quick) but is ~50x slower.
+# cores/neogeo/sim/neo_ddr2.v (TRX=~/trx-cps1). iverilog also compiles the bench (IVL=1 bash scripts/s3.sh quick) but is ~50x slower.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
-TRX=${TRX:-$HOME/TRX64U-MultiCore}
+TRX=${TRX:-$HOME/trx-cps1}
 OUT=$HERE/s3_out
 CAD=$HOME/tools/oss-cad-suite
 [ -d "$CAD/bin" ] && export PATH="$CAD/bin:$PATH"

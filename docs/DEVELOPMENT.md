@@ -7,14 +7,14 @@ The scripts expect these checkouts (`TRX`, `JT` override the last two):
 
     git clone https://github.com/OldMan2525/cps1-trx64u ~/cps1-plan
     git clone https://github.com/Jondalar/TRX64U-MultiCore ~/TRX64U-MultiCore
-    git -C ~/TRX64U-MultiCore checkout -q v0.3.6
+    git -C ~/TRX64U-MultiCore checkout -q v0.3.7
     UP_URL=https://github.com/jotego/jtcores.git EEPROM_URL=https://github.com/jotego/jteeprom.git bash ~/cps1-plan/scripts/s0.sh fetch
 
 ## 1. The core into the MultiCore tree
 
     UP=https://github.com/Jondalar/TRX64U-MultiCore.git bash ~/cps1-plan/scripts/s9.sh all
 
-makes branch `cps1-core` from `v0.3.6`, vendors jtcps1 with `patches/cps1-trx.patch` into `cores/cps1/rtl`, installs the glue,
+makes a separate checkout `~/trx-cps1` with branch `cps1-0.3.7` from `v0.3.7`, vendors jtcps1 with `patches/cps1-trx.patch` into `cores/cps1/rtl`, installs the glue,
 layer 2 and flat host copy, checks and lints, and commits.
 
 ## 2. The app's files
@@ -27,7 +27,7 @@ layer 2 and flat host copy, checks and lints, and commits.
 The releases are built with the author's helper `build_core.sh cps1`, which runs the tree's flat build and app lane on a
 committed checkout. Without it, the tree's own command is (see `cores/cps1/mono/build.sh`):
 
-    cd ~/TRX64U-MultiCore
+    cd ~/trx-cps1
     docker run --rm -v "$PWD":/src -w /src vivado-env:2024.1 cores/cps1/mono/build.sh
 
 The build fails when timing is not met.

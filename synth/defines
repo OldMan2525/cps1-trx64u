@@ -37,3 +37,5 @@ CPS_OBJ_LATCH=0
 JTCPS1_PAL_6CLK
 JTCPS1_DMA_PRELOAD
 JTCPS1_DMA_EARLY
+// S19 (docs/S19-scroll-lines.md): the scroll line buffer is chosen when it is read, the tile row bank is held while the engine draws from it
+JTCPS1_SCR_LATE
