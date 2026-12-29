@@ -10,7 +10,7 @@
 set -euo pipefail
 
 PLAN=${PLAN:-$(cd "$(dirname "$0")/.." && pwd)}
-JT=~/jtcores
+JT=${JT:-$HOME/jtcores}
 OUT=$PLAN/s0_out
 UP_URL=${UP_URL:-git@github.com:jotego/jtcores.git}
 UP_SHA=b25314ad8e978e13e678ecca1e1ed0467249e105      # 2026-12-18
@@ -46,6 +46,9 @@ stage_fetch() {
   else
     echo "fetch: jteeprom"
     gitssh clone -q --depth 1 "$EEPROM_URL" "$JT/modules/jteeprom" || die "jteeprom clone failed"
+    if [ "$(git -C "$JT/modules/jteeprom" rev-parse HEAD)" != "$EEPROM_SHA" ]; then       # upstream moved on: take the pinned commit
+      gitssh -C "$JT/modules/jteeprom" fetch -q --depth 1 origin "$EEPROM_SHA" && git -C "$JT/modules/jteeprom" checkout -q FETCH_HEAD || die "jteeprom ${EEPROM_SHA:0:7} fetch failed"
+    fi
     got=$(git -C "$JT/modules/jteeprom" rev-parse HEAD)
     [ "$got" = "$EEPROM_SHA" ] || echo "WARN: jteeprom is at ${got:0:7}, S0 was written against ${EEPROM_SHA:0:7} (upstream moved; check synth/files.f still matches)"
   fi

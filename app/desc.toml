@@ -165,12 +165,7 @@ regs = [0x0F4, 0x0F6]
 buttons = ["Right", "Left", "Down", "Up", "Button 1", "Button 2", "Button 3", "Button 4", "Button 5", "Button 6", "Start", "Coin", "Service"]
 default = ["right", "left", "down", "up", "face_left", "face_top", "r", "face_bottom", "face_right", "l", "start", "select", "none"]
 
-# ---- tasks
-[[task]]
-label = "Reset"
-op = "machine.cold_reset"
-closes_menu = true
-
+# ---- tasks. Reset and Restart Core are the first two rows of F1 on SDK 0.9.0 and the base's own (T366, api.md 6.15.1b): not described here
 [[task]]
 label = "Reload the game"
 op = "cps1.reload"

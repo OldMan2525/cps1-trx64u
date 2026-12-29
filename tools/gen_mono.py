@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""S9 / S14: makes cores/cps1/mono (the flat host copy + the build recipe + core.toml of the CPS-1 large core) out of cores/snes/mono of the TRX tree (MultiCore v0.3.7):
+"""S9 / S14: makes cores/cps1/mono (the flat host copy + the build recipe + core.toml of the CPS-1 large core) out of cores/snes/mono of MultiCore v0.3.7 (the last
+tag that has the SNES and the Neo Geo; the tree the core is installed in is v0.3.10):
 the host copy with the hdmi_out frame-buffer scan-out and `av_v60` (the large-core video path of notes/large-core-60hz-menu-recipe.md), renamed, with the recipe's fixes.
 The Neo Geo's copy (the base up to S11) does not work on the A/V (analogue) port (user, 2026-12-22): its av_rgb / hdmi_out / hdmi_timing differ from the other large cores'.
-    python3 -I tools/gen_mono.py <TRX tree root> [--order N]
+    python3 -I tools/gen_mono.py <TRX tree root> --tpl <folder with cores/snes/mono and cores/neogeo/mono/stubs of v0.3.7> [--order N]      (scripts/s9.sh makes the folder with git archive)
 Idempotent: cores/cps1/mono is rebuilt from the snes copy every time. Every edit must match exactly once, else this stops (the template changed: follow it by hand).
 What differs from the template:
   * host/bootrom_pkg.vhd = host/bootrom_core_pkg.vhd of the tree (the CORE boot ROM, T320; git blob 886c4cff07...), NOT the template's fast-start ROM (blob fbd3547c: the host's "FTST" wait for JTAG
@@ -19,13 +20,16 @@ args = sys.argv[1:]
 order = 92
 if "--order" in args:
     i = args.index("--order"); order = int(args[i + 1]); del args[i:i + 2]
-if len(args) != 1:
+tpl = None
+if "--tpl" in args:
+    i = args.index("--tpl"); tpl = os.path.abspath(args[i + 1]); del args[i:i + 2]
+if len(args) != 1 or not tpl:
     sys.exit(__doc__)
 root = os.path.abspath(args[0])
-src = os.path.join(root, "cores/snes/mono")
-stub = os.path.join(root, "cores/neogeo/mono/stubs/overlay_stub.v")   # the SNES has no stubs; same overlay ports
+src = os.path.join(tpl, "cores/snes/mono")
+stub = os.path.join(tpl, "cores/neogeo/mono/stubs/overlay_stub.v")   # the SNES has no stubs; same overlay ports
 dst = os.path.join(root, "cores/cps1/mono")
-BOOT_BLOB = "886c4cff075681ba3df1a55db1cf78de51772815"     # host/bootrom_core_pkg.vhd of v0.3.7 (= v0.3.0's host ROM, the VC-20's): the core boot ROM
+BOOT_BLOB = "886c4cff075681ba3df1a55db1cf78de51772815"     # host/bootrom_core_pkg.vhd of v0.3.6 to v0.3.10 (= v0.3.0's host ROM, the VC-20's): the core boot ROM
 FTST_BLOB = "fbd3547c7e8f76670fa5f4fcff2971b01692b5d9"      # the fast-start ROM the neogeo / snes / pet copies carry
 
 def die(m):
@@ -84,10 +88,11 @@ if not m or (1 << int(m.group(1))) < 48:
     die("host/av_rgb.v: AW does not hold the CPS-1's 48 words a line (384 pixels, 8 per 128 bit word)")
 f = os.path.join(hd, "FROM")
 t = open(f).read()
-t += ("\nCPS-1 core (S9, S14 2026-12-22): this directory is the SNES's copy (cores/snes/mono/host of MultiCore v0.3.7; hdmi_out frame-buffer scan-out + av_v60) made by tools/gen_mono.py of the\n"
+note = ("\nCPS-1 core (S9, S14 2026-12-22): this directory is the SNES's copy (cores/snes/mono/host of MultiCore v0.3.7; hdmi_out frame-buffer scan-out + av_v60) made by tools/gen_mono.py of the\n"
       "cps1-trx64u work repo (up to S11 it was the Neo Geo's, whose A/V port does not work). Differences: overlay.v's two $readmemh paths name cores/cps1/mono/host/mem; bootrom_pkg.vhd is\n"
       "host/bootrom_core_pkg.vhd of v0.3.7 (git blob 886c4cff07; the template carries the fast-start ROM, blob fbd3547c: the host's FTST wait hangs Core program = Flash,\n"
       "notes/large-core-60hz-menu-recipe.md). pins.xdc keeps CONFIG_MODE SPIx1 + CONFIGRATE 16, top.v has no trng (both verified). Nothing else differs from the SNES's copy.\n")
+t = sub1(t, "\nFiles:\n", note + "\nFiles:\n", "host/FROM")      # before the file list: everything after "Files:" is the list (tools/check_large_copies.py)
 open(f, "w").write(t)
 
 # ---------------------------------------------------------------- build_mono.tcl
@@ -212,10 +217,10 @@ open(os.path.join(dst, "core.toml"), "w").write(
 id           = "cps1"
 name         = "Capcom CPS-1"
 short        = "CPS1"
-version      = "0.3.7"
+version      = "0.3.10"
 app          = "blueprint"     # the generic core application, as the Neo Geo's; the CPS-1's record is cps1_desc, its own app cores/cps1/app (S10)
 delivery     = "cfw"           # no partial, no .cor: ci/bitstream_mono.sh builds the full bitstream, tools/pack_cfw_mc.sh makes cps1.cfw
-order        = %d              # free: v0.3.7's cores use 2..20 (neogeo 16, pet 18, ddt_mandel 20), OldMan2525's cores coleco 22, defender 24, cpm 25, x16 26, atarist 90, macse 91
+order        = %d              # free: the cores of v0.3.7 used 2..20 (neogeo 16, pet 18, ddt_mandel 20), OldMan2525's cores coleco 22, defender 24, cpm 25, x16 26, atarist 90, macse 91
 experimental = true            # Ghouls'n Ghosts tested on a C64U, other games not
 # All of cores/cps1 (the flat build's own key, ci/lib.sh mono_key, leaves sim/ and mono/reports/ out again; mono/host/ is the core's copy of the host files) and the files the build reads in place.
 # host/ is no part of the key (T164 3a Q1, "Copies instead.").

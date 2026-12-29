@@ -16,4 +16,5 @@ s*_out*/
 obj_dir/
 build_*/
 *.dcp
-
+v0310_out/
+s0310_out/
