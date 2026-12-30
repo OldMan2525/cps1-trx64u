@@ -5,9 +5,9 @@ YM2151, OKI MSM6295, three scroll layers, sprites, stars) for the [TRX64U-MultiC
 host on the Commodore 64 Ultimate. The machine is [jotego's jtcps1](https://github.com/jotego/jtcores) (`cores/cps1`).
 It is a large (flat) core: host and core are one bitstream. Credits: [CREDITS.md](CREDITS.md).
 
-**Status: experimental, core id `cps1`.** Tested: **Ghouls'n Ghosts** on a C64 Ultimate with TRX64U-MultiCore host **0.3.7**
+**Status: experimental, core id `cps1`.** Tested: **Ghouls'n Ghosts** on a C64 Ultimate (XC7A50T) with TRX64U-MultiCore
 (picture, sound and play; NTSC, including the A/V port on a Commodore 1702). Everything else is untested.
-v0.3.10 is the same machine built for host **0.3.10**, with a new menu app; it is not tested on hardware yet.
+v0.4.0 is the same machine built for host **0.4.0**, with a new menu app; Ghouls'n Ghosts runs on it (2026-12-30). The XC7A100T file has not been tested on hardware yet.
 Please report bugs in [Issues](../../issues).
 
 ## Games
@@ -22,7 +22,7 @@ are a different machine and do not run here.
 - The Tasks list has three diagnostic entries (DDR2 echo test, VRAM marker test, Save debug dump) for bug reports.
 
 ## Install
-Download `cps1.cor` from the [latest release](../../releases/latest/download/cps1.cor) and put it in the cores folder of the
+Download the file for your FPGA from the [latest release](../../releases/latest): `cps1.cor` for the XC7A50T (C64 Ultimate) or `cps1_100T.cor` for the XC7A100T (the host refuses the other one), and put it as `cps1.cor` in the cores folder of the
 host (`/Usb0/cores/`).
 
 ## Make a .rom (you supply the game)
@@ -63,6 +63,7 @@ A release `vX.Y.Z` is built against TRX64U-MultiCore host `X.Y.Z` and runs only 
 
 | Release | Host |
 |---|---|
+| v0.4.0 | 0.4.0 (app on SDK 0.10.0, first file for the XC7A100T; the machine is unchanged) |
 | v0.3.10 | 0.3.10 (app on SDK 0.9.0, `Reset` and `Restart Core` in F1; the machine is unchanged) |
 | v0.3.7 | 0.3.7 (smoother scrolling, background lines fixed) |
 | v0.3.6 | 0.3.6 (first release: Ghouls'n Ghosts) |

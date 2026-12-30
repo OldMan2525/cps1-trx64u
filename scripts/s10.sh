@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # S10: the core's app (cores/cps1/app of the TRX tree): install the files of this repository, check them, commit them. Runs on the VM (host `multicore`, user `rix`);
-# this repo is cloned there as ~/cps1-plan. The TRX tree is ~/trx-cps1-0310 on branch cps1-0.3.10 (S9 made it). Nothing here needs Vivado except what build_core.sh already did.
+# this repo is cloned there as ~/cps1-plan. The TRX tree is ~/trx-cps1-040 on branch cps1-0.4.0 (S9 made it). Nothing here needs Vivado except what build_core.sh already did.
 #   bash ~/cps1-plan/scripts/s10.sh install   gen_regs.py check, then app/{desc,sdk,ue2emu,gateware}.toml -> cores/cps1/app, app/lib/* + app/cps1_regs.h -> cores/cps1/app/lib, app/tests/* -> cores/cps1/app/tests
 #   bash ~/cps1-plan/scripts/s10.sh check     scripts/s10_check.sh all against the TRX tree: desc.toml compiles, the driver table, cps1.cc / cps1load.cc compile (host g++, base headers),
 #                                             the compiled-in descriptor equals the record, the native loader bench (needs g++ and python3 only, ~20 s)
-#   bash ~/cps1-plan/scripts/s10.sh commit    one commit "S10: ..." of cores/cps1/app in the TRX tree (branch cps1-0.3.10)
-# The link against the SDK package and the packing of the .cor are scripts/v0310.sh pack.
-# Environment: TRX (default ~/trx-cps1-0310), BR (cps1-0.3.10).
+#   bash ~/cps1-plan/scripts/s10.sh commit    one commit "S10: ..." of cores/cps1/app in the TRX tree (branch cps1-0.4.0)
+# The link against the SDK package and the packing of the .cor are scripts/v0400.sh pack.
+# Environment: TRX (default ~/trx-cps1-040), BR (cps1-0.4.0).
 # Idempotent: `install` rewrites exactly the files it owns. No ROM, no .rom, no MRA data is read or written (cps1dip.h holds the <switches default> numbers only).
 set -euo pipefail
 PLAN=${PLAN:-$(cd "$(dirname "$0")/.." && pwd)}
-TRX=${TRX:-$HOME/trx-cps1-0310}
-BR=${BR:-cps1-0.3.10}
+TRX=${TRX:-$HOME/trx-cps1-040}
+BR=${BR:-cps1-0.4.0}
 D=$TRX/cores/cps1
 A=$D/app
 fatal() { echo "FATAL: $*"; exit 1; }

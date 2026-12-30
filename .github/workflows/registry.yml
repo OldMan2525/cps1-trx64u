@@ -1,5 +1,5 @@
 # Registry entry: when a full release is published here, the registry's own workflow (trx64-mc/registry publish-entry.yml)
-# reads it (SHA256SUMS + cps1.cor), writes cores/cps1.toml from the .cor's manifest, signs it and opens the pull request.
+# reads it (SHA256SUMS, cps1.cor and cps1_100T.cor), writes cores/cps1.toml from the .cor's manifest, signs it and opens the pull request.
 # The build is untouched: releases are still made by hand on the VM. Run by hand: Actions > Registry entry > Run workflow.
 name: Registry entry
 on:
@@ -23,8 +23,8 @@ jobs:
     if: ${{ github.repository == 'OldMan2525/cps1-trx64u' && (github.event_name == 'workflow_dispatch' || !github.event.release.prerelease) }}
     permissions:
       contents: read
-    # pinned to a commit of the registry (its main of 2026-12-19, with publish-entry 62ed63f: no fork sync needed); move it on purpose, not by itself
-    uses: trx64-mc/registry/.github/workflows/publish-entry.yml@d54a5b229748b435661d9a6640b3b31933865c18
+    # pinned to a commit of the registry (2026-12-27: one entry for the XC7A50T and the XC7A100T); move it on purpose, not by itself
+    uses: trx64-mc/registry/.github/workflows/publish-entry.yml@7f5718379e6a396ea02e1c0575c48f5a33a84e06
     with:
       release: ${{ github.event_name == 'workflow_dispatch' && inputs.release || github.event.release.tag_name }}
       maintainer: OldMan2525

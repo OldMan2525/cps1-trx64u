@@ -1,32 +1,32 @@
 #!/usr/bin/env bash
-# S9: install the CPS-1 core into the TRX tree (MultiCore v0.3.10): branch, vendored machine, our glue, layer 2, the flat host copy, descriptor, timing; checks; commit. Runs on the VM (host `multicore`, user `rix`);
+# S9: install the CPS-1 core into the TRX tree (MultiCore v0.4.0): branch, vendored machine, our glue, layer 2, the flat host copy, descriptor, timing; checks; commit. Runs on the VM (host `multicore`, user `rix`);
 # this repo is cloned there as ~/cps1-plan. Modelled on the atarist work repo's s18.sh / s10.sh. Nothing here needs Vivado.
-#   bash ~/cps1-plan/scripts/s9.sh branch    in $TRX: branch cps1-0.3.10 from the tag v0.3.10 (fetched when missing); refuses a dirty tree
+#   bash ~/cps1-plan/scripts/s9.sh branch    in $TRX: branch cps1-0.4.0 from the tag v0.4.0 (fetched when missing); refuses a dirty tree
 #   bash ~/cps1-plan/scripts/s9.sh vendor    scripts/s1.sh all: the jtcps1 sources + NOTICE + SHA256SUMS + rtl/files.tcl + the glue into cores/cps1/{rtl,trx}
 #   bash ~/cps1-plan/scripts/s9.sh install   rtl/cps_*.v -> cores/cps1/trx, cps_timing.tcl + cps_mem_timing.tcl -> cores/cps1, tools/gen_layer2.py -> cores/cps1/layer2_cps1.v,
 #                                            tools/gen_mono.py -> cores/cps1/mono (host copy of the SNES's, build_mono.tcl, build.sh, core.toml)
 #   bash ~/cps1-plan/scripts/s9.sh check     ports of layer2_cps1 (identical to layer2_neogeo, every output driven once, host top.v connects all), check_layer2_pins.py, core_toml.py --check,
 #                                            file lists exist, boot ROM blob, pins, no game data, Verilator lint of layer2_cps1 with the whole machine from the vendored tree
-#   bash ~/cps1-plan/scripts/s9.sh commit    git add cores/cps1 + one commit on cps1-0.3.10 (build_core.sh builds only committed state)
+#   bash ~/cps1-plan/scripts/s9.sh commit    git add cores/cps1 + one commit on cps1-0.4.0 (build_core.sh builds only committed state)
 #   bash ~/cps1-plan/scripts/s9.sh all       branch vendor install check commit, then names the next step
-# Environment: TRX (default ~/trx-cps1), JT (default ~/jtcores, jotego/jtcores b25314a), TAG (v0.3.10), BR (cps1-0.3.10), ORDER (core order, default 92), UP (where the tag is fetched from if it is missing),
+# Environment: TRX (default ~/trx-cps1), JT (default ~/jtcores, jotego/jtcores b25314a), TAG (v0.4.0), BR (cps1-0.4.0), ORDER (core order, default 92), UP (where the tag is fetched from if it is missing),
 # KEEP=1 (check: keep the lint directory). Idempotent: every stage can be run again; `install` rewrites what it owns (trx/cps_*.v, layer2_cps1.v, the two timing files, mono/), never rtl/ (S1) or app/ (S10).
 set -euo pipefail
 PLAN=${PLAN:-$(cd "$(dirname "$0")/.." && pwd)}
-TRX=${TRX:-$HOME/trx-cps1-0310}
+TRX=${TRX:-$HOME/trx-cps1-040}
 JT=${JT:-$HOME/jtcores}
-TAG=${TAG:-v0.3.10}
-BR=${BR:-cps1-0.3.10}
+TAG=${TAG:-v0.4.0}
+BR=${BR:-cps1-0.4.0}
 ORDER=${ORDER:-92}
 UP=${UP:-git@github.com:Jondalar/TRX64U-MultiCore.git}
 D=$TRX/cores/cps1
 TPLTAG=v0.3.7      # the last tag with cores/snes and cores/neogeo: the host copy, the overlay stub and the layer 2 template come from it
-TPL=${TPL:-$PLAN/s0310_out/tpl}
+TPL=${TPL:-$PLAN/v0400_out/tpl}
 BOOT_BLOB=886c4cff075681ba3df1a55db1cf78de51772815
 fatal() { echo "FATAL: $*"; exit 1; }
 say() { echo "s9: $*"; }
 
-need_tree() { [ -d "$TRX/.git" ] && [ -f "$TRX/release/external_cores.txt" ] && [ -f "$TRX/host/bootrom_core_pkg.vhd" ] || fatal "$TRX is not a MultiCore v0.3.10 tree (no .git, release/external_cores.txt or host/bootrom_core_pkg.vhd)"; }
+need_tree() { [ -d "$TRX/.git" ] && [ -f "$TRX/release/external_cores.txt" ] && [ -f "$TRX/host/bootrom_core_pkg.vhd" ] || fatal "$TRX is not a MultiCore v0.4.0 tree (no .git, release/external_cores.txt or host/bootrom_core_pkg.vhd)"; }
 tag() { git -C "$TRX" rev-parse -q --verify "refs/tags/$1^{commit}" >/dev/null || git -C "$TRX" fetch -q "$UP" "refs/tags/$1:refs/tags/$1" || fatal "fetch of the tag $1 from $UP"; }
 template() {   # the parts of v0.3.7 the generators read, out of the tree's own history; the object ids are those of the released v0.3.7 core
   tag "$TPLTAG"
@@ -198,7 +198,7 @@ stage_commit() {
   git add host/layers.txt cores/cps1 ':!cores/cps1/app'          # the app is S10's own commit (scripts/s10.sh commit)
   if git diff --cached --quiet; then say "commit: nothing to commit"; else
     git -c user.name=OldMan2525 -c user.email=81668787+OldMan2525@users.noreply.github.com commit -q -F - <<'MSG'
-S9: Capcom CPS-1 core (jtcps1) on MultiCore v0.3.10: layer 2, glue, flat host copy, descriptor
+S9: Capcom CPS-1 core (jtcps1) on MultiCore v0.4.0: layer 2, glue, flat host copy, descriptor
 
 cores/cps1: rtl/ (vendored jtcps1 + jtframe/fx68k/jt51/jt6295/jteeprom/T80 unchanged, NOTICE, SHA256SUMS, files.tcl), trx/ (cps_core, cps_mem + caches, frame writer, audio, pads, registers, header replay, clocks),
 layer2_cps1.v (generated from layer2_neogeo.v), cps_timing.tcl + cps_mem_timing.tcl, mono/ (host copy of the Neo Geo's with the core boot ROM, build_mono.tcl, build.sh, core.toml: id cps1, experimental).
@@ -209,7 +209,7 @@ MSG
   say "commit: OK ($(git ls-files cores/cps1 | wc -l) tracked files under cores/cps1)"
 }
 
-stage_help() { echo "s9: next: bash $PLAN/scripts/s10.sh install, commit; then bash $PLAN/scripts/v0310.sh build, pack (v0310.sh all does everything)"; }
+stage_help() { echo "s9: next: bash $PLAN/scripts/s10.sh install, commit; then bash $PLAN/scripts/v0400.sh build, pack (v0400.sh all does everything)"; }
 
 case "${1:-}" in
   branch)  stage_branch;;

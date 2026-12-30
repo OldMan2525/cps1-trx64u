@@ -1,13 +1,13 @@
 # Provenance
 
-Where every third-party or derived part comes from and what was changed. State: 2026-12-29 (v0.3.10; the sources of the machine are those of v0.3.7).
+Where every third-party or derived part comes from and what was changed. State: 2026-12-30 (v0.4.0; the sources of the machine are those of v0.3.7).
 
 ## Upstream (fetched at build time, not stored here)
 | Upstream | Commit |
 |---|---|
 | https://github.com/jotego/jtcores (`cores/cps1`, `modules/jtframe`, submodules fx68k, jt51, jt6295) | `b25314ad8e978e13e678ecca1e1ed0467249e105` |
 | https://github.com/jotego/jteeprom | `72a28e36e3b4ea737e861eef662287f769fd1dc9` |
-| https://github.com/Jondalar/TRX64U-MultiCore (build environment) | tag `v0.3.10` (`2395b4d8`); host copy and layer 2 template from tag `v0.3.7` (`d33b827`) |
+| https://github.com/Jondalar/TRX64U-MultiCore (build environment) | tag `v0.4.0` (`bc311c3b`); host copy and layer 2 template from tag `v0.3.7` (`d33b827`) |
 
 ## Changes to upstream
 `patches/cps1-trx.patch` (applied by `scripts/s1.sh` / `s9.sh` in the build tree, where it is also stored with checksums and a

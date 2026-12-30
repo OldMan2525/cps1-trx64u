@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """S9 / S14: makes cores/cps1/mono (the flat host copy + the build recipe + core.toml of the CPS-1 large core) out of cores/snes/mono of MultiCore v0.3.7 (the last
-tag that has the SNES and the Neo Geo; the tree the core is installed in is v0.3.10):
+tag that has the SNES and the Neo Geo; the tree the core is installed in is v0.4.0):
 the host copy with the hdmi_out frame-buffer scan-out and `av_v60` (the large-core video path of notes/large-core-60hz-menu-recipe.md), renamed, with the recipe's fixes.
 The Neo Geo's copy (the base up to S11) does not work on the A/V (analogue) port (user, 2026-12-22): its av_rgb / hdmi_out / hdmi_timing differ from the other large cores'.
     python3 -I tools/gen_mono.py <TRX tree root> --tpl <folder with cores/snes/mono and cores/neogeo/mono/stubs of v0.3.7> [--order N]      (scripts/s9.sh makes the folder with git archive)
@@ -29,7 +29,7 @@ root = os.path.abspath(args[0])
 src = os.path.join(tpl, "cores/snes/mono")
 stub = os.path.join(tpl, "cores/neogeo/mono/stubs/overlay_stub.v")   # the SNES has no stubs; same overlay ports
 dst = os.path.join(root, "cores/cps1/mono")
-BOOT_BLOB = "886c4cff075681ba3df1a55db1cf78de51772815"     # host/bootrom_core_pkg.vhd of v0.3.6 to v0.3.10 (= v0.3.0's host ROM, the VC-20's): the core boot ROM
+BOOT_BLOB = "886c4cff075681ba3df1a55db1cf78de51772815"     # host/bootrom_core_pkg.vhd of v0.3.6 to v0.4.0 (= v0.3.0's host ROM, the VC-20's): the core boot ROM
 FTST_BLOB = "fbd3547c7e8f76670fa5f4fcff2971b01692b5d9"      # the fast-start ROM the neogeo / snes / pet copies carry
 
 def die(m):
@@ -217,10 +217,11 @@ open(os.path.join(dst, "core.toml"), "w").write(
 id           = "cps1"
 name         = "Capcom CPS-1"
 short        = "CPS1"
-version      = "0.3.10"
+version      = "0.4.0"
 app          = "blueprint"     # the generic core application, as the Neo Geo's; the CPS-1's record is cps1_desc, its own app cores/cps1/app (S10)
 delivery     = "cfw"           # no partial, no .cor: ci/bitstream_mono.sh builds the full bitstream, tools/pack_cfw_mc.sh makes cps1.cfw
 order        = %d              # free: the cores of v0.3.7 used 2..20 (neogeo 16, pet 18, ddt_mandel 20), OldMan2525's cores coleco 22, defender 24, cpm 25, x16 26, atarist 90, macse 91
+parts        = ["t50", "t100"]                    # the XC7A50T (C64 Ultimate) and the XC7A100T: one descriptor, a bitstream each
 experimental = true            # Ghouls'n Ghosts tested on a C64U, other games not
 # All of cores/cps1 (the flat build's own key, ci/lib.sh mono_key, leaves sim/ and mono/reports/ out again; mono/host/ is the core's copy of the host files) and the files the build reads in place.
 # host/ is no part of the key (T164 3a Q1, "Copies instead.").
