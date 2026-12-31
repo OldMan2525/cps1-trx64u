@@ -7,7 +7,7 @@ It is a large (flat) core: host and core are one bitstream. Credits: [CREDITS.md
 
 **Status: experimental, core id `cps1`.** Tested: **Ghouls'n Ghosts** on a C64 Ultimate (XC7A50T) with TRX64U-MultiCore
 (picture, sound and play; NTSC, including the A/V port on a Commodore 1702). Everything else is untested.
-v0.4.0 is the same machine built for host **0.4.0**, with a new menu app; Ghouls'n Ghosts runs on it (2026-12-30). The XC7A100T file has not been tested on hardware yet.
+v0.4.0 is the same machine built for host **0.4.0**, with a new menu app; Ghouls'n Ghosts runs on it (2026-12-30). The XC7A100T file runs on real hardware too (2026-12-31), the same as the other one.
 Please report bugs in [Issues](../../issues).
 
 ## Games
